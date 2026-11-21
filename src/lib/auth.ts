@@ -21,3 +21,13 @@ export const verifyServerSession = (authHeader: string | null) => {
         return null;
     }
 };
+
+// Para las rutas de administrador: 401 si no hay sesión válida, 403 si la sesión no es de un administrador.
+// El campo admin lo firma el servidor al iniciar sesión, así que no se puede alterar sin la clave.
+export const requireAdmin = (authHeader: string | null) => {
+    const payload = verifyServerSession(authHeader);
+    if (!payload) return { error: new Response(JSON.stringify({ error: "Session expired or invalid token" }), { status: 401 }) };
+    if (typeof payload !== "object" || payload.admin !== true)
+        return { error: new Response(JSON.stringify({ error: "Solo un administrador puede hacer esto" }), { status: 403 }) };
+    return { payload };
+};
