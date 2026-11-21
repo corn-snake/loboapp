@@ -18,9 +18,27 @@ export const POST = async (req: NextRequest) => {
         return new NextResponse(JSON.stringify({ error: "Session expired or invalid token" }), { status: 401 });
     }
 
-    const b = await req.json() as BookingRequest;
+    const b = await req.json().catch(() => null) as BookingRequest | null;
+    // Solo se toman los campos esperados: el usuario siempre sale del token, nunca del cuerpo.
+    if (!b || typeof b.sala !== "string" || b.sala.length !== 36 || typeof b.day !== "string" || !/^\d{4}-\d{1,2}-\d{1,2}$/.test(b.day)
+        || !Number.isInteger(b.from) || !Number.isInteger(b.to) || b.from < 0 || b.to > 24 || b.from >= b.to)
+        return new Response("Malformed.", { status: 400 });
+    const reserva = { user: validPayload.id, sala: b.sala, day: b.day, from: b.from, to: b.to };
 
-    const rs = await sb.schema("public").from("reservas").insert({user: validPayload.id, ...b});
+    // RF-05: no se permite un horario que se cruce con otra reservación activa del mismo espacio.
+    const choque = await sb.schema("public").from("reservas").select("from").eq("sala", reserva.sala).eq("day", reserva.day)
+        .eq("cancelled", false).lt("from", reserva.to).gt("to", reserva.from);
+    if (choque.error) return new NextResponse(JSON.stringify(choque.error), {status: 500});
+    if (choque.data.length) return new NextResponse(JSON.stringify({ error: "Ese horario ya está reservado" }), { status: 409 });
+
+    // Si el mismo usuario había cancelado esa hora, la fila sigue en la tabla (llave única user, sala, from, day):
+    // se reactiva en lugar de insertar otra, que antes respondía 500 por llave duplicada.
+    const previa = await sb.schema("public").from("reservas").update({ to: reserva.to, cancelled: false })
+        .eq("user", reserva.user).eq("sala", reserva.sala).eq("day", reserva.day).eq("from", reserva.from).eq("cancelled", true).select("from");
+    if (previa.error) return new NextResponse(JSON.stringify(previa.error), {status: 500});
+    if (previa.data.length) return new NextResponse("ok");
+
+    const rs = await sb.schema("public").from("reservas").insert(reserva);
 
     if (rs.error) return new NextResponse(JSON.stringify(rs.error), {status: 500});
 
