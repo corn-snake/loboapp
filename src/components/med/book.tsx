@@ -24,7 +24,7 @@ const Book: React.FC = () => {
     const D = new Date();
     const tryBook = () => fetch("/book", { method: "POST", headers: { "Authorization": "Bearer " + user?.token }, body: JSON.stringify({
         from: parseInt(time),
-        day: `${D.getFullYear()}-${D.getMonth() < 9 && "0" || ""}${D.getMonth() + 1}-${D.getDate() < 9 && "0" || ""}${D.getDate()}`,
+        day: `${D.getFullYear()}-${String(D.getMonth() + 1).padStart(2, "0")}-${String(D.getDate()).padStart(2, "0")}`,
         sala: currentSpace?.sid,
         to: parseInt(time) + ((currentSpace?.max ?? 3600) / 3600)
     }) }).then(d=>{

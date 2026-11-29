@@ -12,8 +12,8 @@ export const POST = async (req: Request) => {
         return new Response(res.error ? JSON.stringify(res.error) : "null", {status: 403});
     return new NextResponse(JSON.stringify({
             ...(res.data[0]),
-            token: jwt.sign({ ...(res.data[0]), admin: (isadm.data?.length ?? 0) > 0, staff: false }, jwtSecret(), { expiresIn: "2h" }),
+            token: jwt.sign({ ...(res.data[0]), admin: (isadm.data?.length ?? 0) > 0, staff: true }, jwtSecret(), { expiresIn: "2h" }),
             admin: (isadm.data?.length ?? 0) > 0,
-            staff: false
+            staff: true
     }));
 };
