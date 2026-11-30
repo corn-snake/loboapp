@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --no-cache",
-    "build": "next build --no-cache",
-    "start": "next start --no-cache",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "node ./tests/auth-flow.spec.ts"
   },
   "dependencies": {
